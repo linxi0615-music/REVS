@@ -1,51 +1,77 @@
-# REVS
+# REVS: Reinforced Exploration for Variable Selection via Thompson Sampling with UCB-Augmented Variance
 
-REVS  is a novel feature selection algorithm that formulates variable selection as a pure exploration problem in Combinatorial Multi-Armed Bandits (CMAB). The algorithm replaces BART with Random Forest as the reward evaluator, making it applicable to both regression and classification tasks.
+Official R implementation and full reproduction code for the *Neurocomputing* paper:
 
-# REVS: Reinforced Exploration Variable Selection
+> **REVS: A Reinforced Exploration Algorithm for Variable Selection via Thompson Sampling with UCB-Augmented Variance**  
+> Yuan Le and Xi Lin (School of Mathematics and Statistics, Fuzhou University)
 
-This repository is the official implementation of the paper REVS: A Reinforced Exploration Algorithm for Variable Selection via Thompson Sampling with Upper Confidence Bound-Augmented Variance。This algorithm models variable selection as a pure exploration problem of Combinatorial Multi-Armed Bandit and integrates the uncertainty enhancement strategy inspired by UCB in Thompson sampling.
+## Algorithm Overview
 
-# Requirements 
+REVS formulates variable selection as a pure exploration problem in Combinatorial Multi-Armed Bandits (CMAB) and combines:
 
-**REVS.R**: the proposed algorithm in this paper.The core algorithm implementation of REVS includes a general framework and RF/BART reward functions
+1. **Beta-Bernoulli Posterior Updating** over candidate features $j \in [p]$.
+2. **UCB-Augmented Gaussian Reinforced Exploration** drawing $M$ candidate subsets (`M = 6` default) with variance inversely proportional to observation counts, merging the working anchor $S_t$, most optimistic candidate $S^{(m^*)}$, and least-observed uncertain target $j^*$ into $\tilde{S}_t = S_t \cup S^{(m^*)} \cup \{j^*\}$ ($|\tilde{S}_t| \le 2q+1$) for **unbiased immediate evaluation** (zero artificial rewards).
+3. **Baseline-Adjusted Normalized Importance Thresholding**:
+   $$\mathrm{Imp}_j(t) = \frac{\mathcal{I}_j(\mathbf{X},\mathbf{y}\mid \tilde{S}_t) - \mathrm{median}(\mathcal{I})}{\max_{k \in \tilde{S}_t}\mathcal{I}_k - \mathrm{median}(\mathcal{I})}, \qquad r_j(t) = \mathbb{I}\{\mathrm{Imp}_j(t) \ge \tau\}, \quad \tau = 0.20,$$
+   supporting both **Random Forest** (`importance(..., type = 1, scale = TRUE)` for regression & classification) and **BART** (`ntree = 10` for regression).
+4. **Anytime Martingale Confidence-Calibrated Stopping** using per-arm confidence radii $\mathrm{rad}_j(t) = \sqrt{\frac{\log(4p N_j(t)^2/\delta)}{2 N_j(t)}}$ and outputting the Median Probability Model (MPM) subset $\{j : \hat{\theta}_j(T) > 0.5\}$.
 
-**function**：reward_bart or reward_rf: the reward of REVS
+## Requirements
 
-TVS：TVS (Thompson Variable Selection),the algorithm in ''Variable Selection via Thompson Sampling (Yi Liu∗and Veronika Roˇckov´a† February 15, 2021)" .
-## 📦 Software and main packages
+- R ($\ge 4.1$)
+- CRAN packages: `randomForest`, `BART`, `glmnet`, `SSLASSO`, `SIS`, `rpart`, `ggplot2`, `gridExtra`, `parallel`
 
-randomForest
+```r
+install.packages(c("randomForest", "BART", "glmnet", "SSLASSO", "SIS", "rpart", "ggplot2", "gridExtra"))
+```
 
-BART :BART Reward evaluator 
+## Quick Start
 
-glmnet
+Run from the repository root:
 
-LASSO
+```r
+source("R/revs_core.R")
 
-SSLASSO:Spike-and-Slab LASSO
+# Generate Friedman nonlinear regression benchmark (randomly permuted columns)
+set.seed(2024)
+d <- gen_case1(n = 300, p = 1000, permute = TRUE)
 
-SIS:Sure Independence Screening 
+# Run REVS-RF (supports both numeric Y for regression and factor Y for classification)
+fit_rf <- revs_run(d$Y, d$X, eval_type = "rf", topq = 10, M_theta = 6,
+                   max_iter = 150, ntree = 75, tau = 0.20)
+fit_rf$selected      # MPM selected variable indices {j : theta_hat_j > 0.5}
+fit_rf$prob          # Posterior inclusion probabilities
 
-rpart:Decision tree estimator 
+# Run REVS-BART (regression)
+fit_bart <- revs_run(d$Y, d$X, eval_type = "bart", topq = 10, M_theta = 6,
+                     max_iter = 150, ntree = 10, bart_niter = 200, tau = 0.20)
+fit_bart$selected
+```
 
-dplyr : data processing
+## Reproducing Paper Tables & Figures
 
-ggplot2 : visual
+Run all commands from the repository root directory:
 
-caret : model training and evaluation 
+| Paper Item | Script | Output CSV / PDF |
+|---|---|---|
+| Tables 4.1 & 4.2 (Main Simulations, 50 runs) | `Rscript scripts/exp3a_main_tables.R` (+ `scripts/exp3a_patch_bart_psock.R`) | `results/exp3a_main_*.csv` |
+| Table 4.3 & Tables B.6--B.7 ($q, M, \tau$ Sensitivity, 50 runs) | `Rscript scripts/exp4_sensitivity.R` | `results/exp4_sens_*.csv` |
+| Tables B.2--B.5 (Additional Simulation Regimes, 30 runs) | `Rscript scripts/exp3b_appendix_tables.R` | `results/exp3b_appendix_*.csv` |
+| Table 5.2 & Table B.8 (Leakage-Free Real Data, 20 splits) | `Rscript scripts/exp5_real_data_train_val_test.R` | `results/exp5_real_*.csv` |
+| Figure 5.1 (Validation Trajectories on 4 Real Datasets) | `Rscript scripts/plot_fig5_1.R` | `results/combined_plot.pdf` |
+| Stopping-Rule Demonstration (Appendix B.1, Case 1, $p=50$) | `Rscript scripts/exp6_stopping_demo.R` | `results/exp6_stopping_demo.csv` |
+| Controlled One-Factor Ablation (Response Letter Table R2) | `Rscript scripts/exp1_ablation_onefactor.R` | `results/exp1_ablation_summary.csv` |
+| Binarization Rule Comparison (Response Letter Table R1) | `Rscript scripts/exp2_threshold_comparison_letter.R` | `results/exp2_threshold_comparison.csv` |
 
-readr :higher Data reading
+## Repository Structure
 
-## 💻Reproducibility
-# Simulation Experiments
-
-Set the working directory of R to the directory containing the .R files in the REVS folder. Then run the three different scenarios—regression_friedman, regression_nonlinear, and classification_multiclass—to obtain friedman_results, nonlinear_results, and classification_results, respectively. These result files are used to generate the figures and tables in the paper.
-
-# Real Data
-
-This study includes raw data from the open-source UCI repository, specifically the Communities and Crime, Wiki4He, and Student Performance datasets. We have preprocessed these datasets. If you have access to the original UCI data, you can run the code in the files to obtain the data versions used in this paper (for example, through different data processing functions to obtain different results such as communities_processed, wiki4he_processed, and student_processed). The data are then saved as CSV files, which are used for generating figures and tables.
-
-# Figures and Tables
-
-After saving the datasets, run the corresponding file to generate all figures and tables presented in the paper.
+```text
+.
+├── R/
+│   └── revs_core.R        # Core REVS algorithm, baselines, and synthetic generators
+├── scripts/               # Self-contained reproduction scripts (all repo-relative paths)
+├── data/                  # UCI benchmark datasets (Communities & Crime, Student Performance, Wiki4He)
+├── results/               # Verified CSV results and combined_plot.pdf corresponding to the manuscript
+├── sessionInfo.txt        # Exact R version, OS, and package versions used for all runs
+└── README.md
+```

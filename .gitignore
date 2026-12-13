@@ -1,0 +1,7 @@
+.Rhistory
+.RData
+.Rproj.user/
+*.log
+*.rds
+*.tmp
+.DS_Store
