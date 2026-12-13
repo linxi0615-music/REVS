@@ -10,10 +10,12 @@ Official R implementation and full reproduction code for the *Neurocomputing* pa
 REVS formulates variable selection as a pure exploration problem in Combinatorial Multi-Armed Bandits (CMAB) and combines:
 
 1. **Beta-Bernoulli Posterior Updating** over candidate features $j \in [p]$.
-2. **UCB-Augmented Gaussian Reinforced Exploration** drawing $M$ candidate subsets ($M = 6$ default) with variance inversely proportional to observation counts, merging the working anchor $S_t$, most optimistic candidate $S^{(m^*)}$, and least-observed uncertain target $j^*$ into $\tilde{S}_t = S_t \cup S^{(m^*)} \cup \{j^*\}$ ($|\tilde{S}_t| \le 2q + 1$) for unbiased immediate evaluation (zero artificial rewards).
+2. **UCB-Augmented Gaussian Reinforced Exploration** drawing $M$ candidate subsets ($M = 6$ default) with variance inversely proportional to observation counts, merging the working anchor $S_t$, most optimistic candidate $S^{(m^\*)}$, and least-observed uncertain target $j^*$ into $\tilde{S}_t = S_t \cup S^{(m^\*)} \cup \{j^\*\}$ ($|\tilde{S}_t| \le 2q + 1$) for unbiased immediate evaluation (zero artificial rewards).
 3. **Baseline-Adjusted Normalized Importance Thresholding:**
 
-   $$\mathrm{Imp}_j(t) = \frac{\mathcal{I}_j(\mathbf{X}, \mathbf{y} \mid \tilde{S}_t) - \mathrm{median}(\mathcal{I})}{\max_{k \in \tilde{S}_t} \mathcal{I}_k - \mathrm{median}(\mathcal{I})}, \qquad r_j(t) = \mathbb{I}\{\mathrm{Imp}_j(t) \ge \tau\}, \quad \tau = 0.20$$
+$$
+   \mathrm{Imp}_j(t) = \frac{\mathcal{I}_j(\mathbf{X}, \mathbf{y} \mid \tilde{S}_t) - \mathrm{median}(\mathcal{I})}{\max_{k \in \tilde{S}_t} \mathcal{I}_k - \mathrm{median}(\mathcal{I})}, \qquad r_j(t) = \mathbb{I}\{\mathrm{Imp}_j(t) \ge \tau\}, \quad \tau = 0.20
+$$
 
    supporting both **Random Forest** (`importance(..., type = 1, scale = TRUE)`) for regression & classification and **BART** (`ntree = 10`) for regression.
 4. **Anytime Martingale Confidence-Calibrated Stopping** using per-arm confidence radius
