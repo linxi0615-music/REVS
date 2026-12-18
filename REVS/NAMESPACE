@@ -1,0 +1,18 @@
+# Exported functions
+export(REVS)
+export(posterior)
+export(posterior_iter)
+export(selected)
+export(rank_features)
+export(visualize)
+
+# S3 methods
+S3method(print, REVS)
+S3method(summary, REVS)
+S3method(plot, REVS)
+
+# Imports
+importFrom(graphics, abline, lines, plot, text)
+importFrom(randomForest, importance, randomForest)
+importFrom(stats, median, qnorm, rnorm, runif)
+importFrom(utils, capture.output)

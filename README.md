@@ -24,7 +24,46 @@ $$
 
    and outputting the Median Probability Model (MPM) subset $j : \hat{\theta}_j(T) > 0.5$.
   
-## Requirements
+## Installing the `REVS` R Package
+
+A standalone, CRAN-checked R package is provided in the `REVS/` subdirectory:
+
+```r
+# Install directly from GitHub
+install.packages("remotes")
+remotes::install_github("linxi0615-music/REVS", subdir = "REVS")
+
+# Or install from a local clone of this repository
+install.packages("REVS", repos = NULL, type = "source")
+```
+
+### Package Quick Start
+
+```r
+library(REVS)
+
+# Friedman nonlinear regression benchmark
+set.seed(2026)
+n <- 300; p <- 50
+X <- matrix(runif(n * p), nrow = n, ncol = p)
+Y <- 10 * sin(pi * X[, 1] * X[, 2]) + 20 * (X[, 3] - 0.5)^2 +
+     10 * X[, 4] + 5 * X[, 5] + rnorm(n)
+
+# Fit REVS with Random Forest (supports numeric Y for regression and factor Y for classification)
+fit_rf <- REVS(Y, X, evaluator = "rf", topq = 10, M_theta = 6, max_iter = 150, tau = 0.20)
+print(fit_rf)
+summary(fit_rf)
+selected(fit_rf)         # MPM selected variable indices {j : theta_hat_j > 0.5}
+posterior(fit_rf)        # Final posterior inclusion probabilities
+rank_features(fit_rf, top_k = 10)
+visualize(fit_rf)        # Plot posterior inclusion probability trajectories
+
+# Fit REVS with BART (regression; requires optional package 'BART')
+fit_bart <- REVS(Y, X, evaluator = "bart", topq = 10, M_theta = 6, max_iter = 150, ntree = 10)
+selected(fit_bart)
+```
+
+## Requirements (Full Reproduction Scripts)
 
 - R ($\ge 4.1$)
 - CRAN packages: `randomForest`, `BART`, `glmnet`, `SSLASSO`, `SIS`, `rpart`, `ggplot2`, `gridExtra`, `parallel`
@@ -33,7 +72,7 @@ $$
 install.packages(c("randomForest", "BART", "glmnet", "SSLASSO", "SIS", "rpart", "ggplot2", "gridExtra"))
 ```
 
-## Quick Start
+## Quick Start (Reproduction Scripts)
 
 Run from the repository root:
 
@@ -75,8 +114,9 @@ Run all commands from the repository root directory:
 
 ```text
 .
+├── REVS/                  # Installable R package (DESCRIPTION, NAMESPACE, R/, man/)
 ├── R/
-│   └── revs_core.R        # Core REVS algorithm, baselines, and synthetic generators
+│   └── revs_core.R        # Core REVS algorithm, baselines, and synthetic generators for scripts
 ├── scripts/               # Self-contained reproduction scripts (all repo-relative paths)
 ├── data/                  # UCI benchmark datasets (Communities & Crime, Student Performance, Wiki4He)
 ├── results/               # Verified CSV results and combined_plot.pdf corresponding to the manuscript

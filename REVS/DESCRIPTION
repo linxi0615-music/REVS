@@ -1,0 +1,33 @@
+Package: REVS
+Type: Package
+Title: Reinforced Exploration for Variable Selection via Thompson Sampling
+Version: 1.0.0
+Authors@R: c(
+    person(given = "Yuan",
+           family = "Le",
+           role = c("aut", "cre"),
+           email = "leyuan@fzu.edu.cn",
+           comment = c(ORCID = "0000-0002-6396-6414")),
+    person(given = "Xi",
+           family = "Lin",
+           role = c("aut")))
+Description: Implements the Reinforced Exploration for Variable Selection (REVS)
+    algorithm, which formulates high-dimensional variable selection as a pure
+    exploration problem in combinatorial multi-armed bandits. Combines
+    Beta-Bernoulli Bayesian updating with UCB-augmented Gaussian reinforced
+    exploration, baseline-adjusted normalized importance thresholding, and an
+    anytime martingale confidence-calibrated stopping criterion. Supports both
+    regression and classification via Random Forest, as well as regression via
+    BART.
+License: MIT + file LICENSE
+Encoding: UTF-8
+URL: https://github.com/linxi0615-music/REVS
+BugReports: https://github.com/linxi0615-music/REVS/issues
+Imports:
+    randomForest,
+    stats,
+    graphics,
+    utils
+Suggests:
+    BART
+NeedsCompilation: no
